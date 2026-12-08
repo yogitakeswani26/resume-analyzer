@@ -29,4 +29,6 @@ npm run lint
 - `src/services/api.ts`: API client; auth tokens are attached to requests and refreshed after eligible 401 responses.
 - `src/index.css`: responsive CareerLens design system and print rules.
 
+Workspace text and controls use a 14px minimum for readability. The resume sheet preview keeps compact print typography (13px, or 12.5px in compact spacing mode); compact spacing does not guarantee a one-page export.
+
 The application tracker, builder draft, roadmap checklist, interview-session count, and theme preference are stored in browser local storage. The UI labels this persistence scope. Resume text and analysis use the authenticated API.

@@ -14,6 +14,8 @@ CareerLens is a resume and career workspace built around explainable text analys
 
 The core scoring, matching, and writing suggestions are rule-based. Scores are estimates from extracted text, not scores from a company's ATS, hiring predictions, or proof of skill proficiency. LinkedIn/GitHub URLs are not fetched. Interview answer feedback checks simple structure signals, not technical accuracy.
 
+Job matching checks recognized whole terms in extracted resume text (so `SQL` does not count merely because `PostgreSQL` appears). Recognized wording aliases are shown as partial matches. Required/preferred classification depends on recognizable headings in the supplied job description; review the original text and treat all results as estimates.
+
 ## Stack and folders
 
 - `client/`: React 18, TypeScript, Vite, React Router, Zustand, Axios, Lucide, and the CareerLens responsive design system.

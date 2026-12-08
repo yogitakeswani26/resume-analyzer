@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import { API_PREFIX } from './config/constants';
+import { createCorsOptions } from './config/cors';
 import { apiLimiter } from './middleware/rateLimiter';
 import { errorHandler } from './middleware/errorHandler';
 
@@ -17,27 +18,7 @@ import projectRoutes from './routes/projects';
 const app = express();
 
 // CORS Configuration
-const allowedOrigins = new Set([
-  process.env.FRONTEND_URL || 'http://localhost:5173',
-  ...(process.env.FRONTEND_URLS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
-  'http://localhost:5173',
-  'http://localhost:5174',
-]);
-
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('CORS not allowed'));
-      }
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
+app.use(cors(createCorsOptions(process.env.FRONTEND_URL, process.env.FRONTEND_URLS)));
 
 // Security middleware
 app.use(helmet());

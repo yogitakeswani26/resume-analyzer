@@ -20,6 +20,10 @@ npm run build
 npm test -- --runInBand
 ```
 
+## Frontend CORS
+
+Set `FRONTEND_URL` to the deployed frontend origin. Add any other permanent frontend origins as a comma-separated list in `FRONTEND_URLS`. Preview origins matching `https://resume-analyzer-client-<deployment>-yogita-keswani.vercel.app` are also accepted.
+
 ## Main endpoints
 
 All endpoints use `/api/v1` as their prefix.

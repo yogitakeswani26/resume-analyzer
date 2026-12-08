@@ -7,6 +7,7 @@ import { Button, EmptyState, Field, Notice, PageHeader, Panel } from '../compone
 
 export function CareerWriting() {
   const [resumes, setResumes] = useState<Resume[]>([]);
+  const [resumesLoading, setResumesLoading] = useState(true);
   const [resumeId, setResumeId] = useState('');
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [name, setName] = useState('');
@@ -31,13 +32,15 @@ export function CareerWriting() {
       const list = data.resumes || [];
       setResumes(list);
       if (list[0]) setResumeId(list[0].id);
-    }).catch(() => setError('Could not load resumes.'));
+    }).catch(() => setError('Could not load resumes. Check your connection and try again.')).finally(() => setResumesLoading(false));
   }, []);
 
   useEffect(() => {
     if (!resumeId) { setAnalysis(null); return; }
-    setLoading(true);
+    let active = true;
+    setLoading(true); setAnalysis(null); setName(''); setSelectedSkills([]); setExample(''); setSummary(''); setLetter(''); setError('');
     apiClient.getAnalysis(resumeId).then((result: Analysis) => {
+      if (!active) return;
       setAnalysis(result);
       setName(result.parsedResume?.name === 'Name not detected' ? '' : result.parsedResume?.name || '');
       setSelectedSkills(result.parsedResume?.skills?.slice(0, 4) || []);
@@ -46,7 +49,8 @@ export function CareerWriting() {
         || result.parsedResume?.sectionText?.summary
         || '';
       setExample(evidence);
-    }).catch(() => setAnalysis(null)).finally(() => setLoading(false));
+    }).catch(() => { if (active) { setAnalysis(null); setName(''); setSelectedSkills([]); setExample(''); setSummary(''); setLetter(''); setError('Could not load the selected resume analysis. You can still write a draft, but resume-derived details are unavailable.'); } }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [resumeId]);
 
   const toggleSkill = (skill: string) => setSelectedSkills((current) =>
@@ -77,7 +81,7 @@ export function CareerWriting() {
 
   return <>
     <PageHeader eyebrow="Evidence-first writing" title="Cover Letter & Summary" subtitle="Create a first draft from your resume text and details you supply. These are templates, not AI-generated claims; edit and verify every sentence." />
-    {!resumes.length ? <Panel><EmptyState icon={FileText} title="Upload a resume first" description="Your detected skills and projects can help you prepare a role-specific summary and cover letter." action={<Link className="btn btn-primary btn-sm" to="/resumes">Upload resume</Link>} /></Panel> : <>
+    {resumesLoading ? <Panel><div className="loading-state"><span className="spinner" /> Loading your resumes…</div></Panel> : !resumes.length && error ? <Panel><Notice tone="error">{error}</Notice></Panel> : !resumes.length ? <Panel><EmptyState icon={FileText} title="Upload a resume first" description="Your detected skills and projects can help you prepare a role-specific summary and cover letter." action={<Link className="btn btn-primary btn-sm" to="/resumes">Upload resume</Link>} /></Panel> : <>
       <Panel title="Choose the role and evidence"><div className="form-grid"><Field label="Resume"><select className="select" value={resumeId} onChange={(event) => setResumeId(event.target.value)}>{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.fileName}</option>)}</select></Field><Field label="Target job title"><input className="input" value={targetRole} onChange={(event) => setTargetRole(event.target.value)} placeholder="e.g. Backend Developer" /></Field><Field label="Your name"><input className="input" value={name} onChange={(event) => setName(event.target.value)} placeholder="Name as it should appear" /></Field><Field label="Company"><input className="input" value={company} onChange={(event) => setCompany(event.target.value)} placeholder="Company name" /></Field><Field className="full" label="Why are you interested?" hint="Use a reason you can explain. Avoid generic claims about the company."><textarea className="textarea" value={reason} onChange={(event) => setReason(event.target.value)} maxLength={800} placeholder="What about the role, team, product, or work interests you?" /></Field><Field className="full" label="One relevant example from your experience" hint="You can edit the detected text. Include your own contribution, and keep details verifiable."><textarea className="textarea" value={example} onChange={(event) => setExample(event.target.value)} maxLength={2500} placeholder="Paste a project, internship, work example, or a result you can support…" /></Field></div>
         {loading && <div className="loading-state"><Loader2 className="spin" size={16} /> Loading resume details…</div>}
         {skills.length > 0 && <div className="skill-group"><strong>Resume-detected skills · select only those you can explain</strong><div className="writing-skill-options">{skills.map((skill) => <label key={skill}><input type="checkbox" checked={selectedSkills.includes(skill)} onChange={() => toggleSkill(skill)} />{skill}</label>)}</div></div>}

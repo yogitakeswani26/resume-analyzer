@@ -9,6 +9,11 @@ import { EmptyState, Field, Notice, PageHeader, Panel, readUserStorage, userStor
 type Claim = { id: string; label: string; claim: string; prompt: string; kind: 'skill' | 'wording' | 'metric' | 'date' | 'contribution' };
 type ReviewState = Record<string, { verified: boolean; evidence: string }>;
 
+function containsSkillTerm(text: string, skill: string) {
+  const escaped = skill.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  return new RegExp(`(^|[^a-z0-9+#])${escaped}(?=$|[^a-z0-9+#])`, 'i').test(text);
+}
+
 function buildClaims(analysis: Analysis | null): Claim[] {
   const parsed = analysis?.parsedResume;
   if (!parsed) return [];
@@ -17,7 +22,7 @@ function buildClaims(analysis: Analysis | null): Claim[] {
   const claims: Claim[] = [];
 
   for (const skill of parsed.skills) {
-    const hasExample = evidenceText.includes(skill.toLowerCase());
+    const hasExample = containsSkillTerm(evidenceText, skill);
     claims.push({
       id: `skill-${skill.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
       label: hasExample ? 'Skill with a resume example' : 'Skill needs a supporting example',
@@ -70,6 +75,7 @@ function buildClaims(analysis: Analysis | null): Claim[] {
 export function TruthChecker() {
   const { user } = useAuthStore();
   const [resumes, setResumes] = useState<Resume[]>([]);
+  const [resumesLoading, setResumesLoading] = useState(true);
   const [resumeId, setResumeId] = useState('');
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [review, setReview] = useState<ReviewState>({});
@@ -81,17 +87,19 @@ export function TruthChecker() {
       const list = data.resumes || [];
       setResumes(list);
       if (list[0]) setResumeId(list[0].id);
-    }).catch(() => setError('Could not load your resumes.'));
+    }).catch(() => setError('Could not load your resumes. Check your connection and try again.')).finally(() => setResumesLoading(false));
   }, []);
 
   useEffect(() => {
     if (!resumeId) { setAnalysis(null); setReview({}); return; }
+    let active = true;
     setLoading(true); setError('');
     setReview(readUserStorage<ReviewState>(user?.id, `truth-review-${resumeId}`, {}));
-    apiClient.getAnalysis(resumeId).then(setAnalysis)
-      .catch(() => apiClient.analyzeResume(resumeId).then(setAnalysis))
-      .catch((reason: any) => { setAnalysis(null); setError(reason?.response?.data?.error || 'Could not load the resume analysis.'); })
-      .finally(() => setLoading(false));
+    apiClient.getAnalysis(resumeId).then((result) => { if (active) setAnalysis(result); })
+      .catch(async () => { const refreshed = await apiClient.analyzeResume(resumeId); if (active) setAnalysis(refreshed); })
+      .catch((reason: any) => { if (active) { setAnalysis(null); setError(reason?.response?.data?.error || 'Could not load the resume analysis.'); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [resumeId, user?.id]);
 
   const claims = useMemo(() => buildClaims(analysis), [analysis]);
@@ -107,7 +115,7 @@ export function TruthChecker() {
 
   return <>
     <PageHeader eyebrow="Your evidence, your decision" title="Resume Truth Checker" subtitle="Review claims that deserve a second look, then record the evidence you can personally explain. CareerLens cannot determine whether a resume claim is true." />
-    {!resumes.length ? <Panel><EmptyState icon={FileText} title="Upload a resume to review claims" description="The checklist is built from skill, project, date, wording, and outcome signals in extracted text." action={<Link className="btn btn-primary btn-sm" to="/resumes">Upload resume</Link>} /></Panel> : <>
+    {resumesLoading ? <Panel><div className="loading-state"><span className="spinner" /> Loading your resumes…</div></Panel> : !resumes.length && error ? <Panel><Notice tone="error">{error}</Notice></Panel> : !resumes.length ? <Panel><EmptyState icon={FileText} title="Upload a resume to review claims" description="The checklist is built from skill, project, date, wording, and outcome signals in extracted text." action={<Link className="btn btn-primary btn-sm" to="/resumes">Upload resume</Link>} /></Panel> : <>
       <Panel title="Choose a resume"><Field label="Resume"><select className="select" value={resumeId} onChange={(event) => setResumeId(event.target.value)}>{resumes.map((resume) => <option value={resume.id} key={resume.id}>{resume.fileName}</option>)}</select></Field></Panel>
       {loading && <div className="loading-state"><span className="spinner" /> Checking extracted resume details…</div>}
       {error && <Notice tone="error">{error}</Notice>}

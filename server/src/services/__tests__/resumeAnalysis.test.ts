@@ -37,6 +37,25 @@ describe('CareerLens resume analysis', () => {
     expect(parsed.skills).toContain('Node.js');
   });
 
+  test('recognizes the skills used by role checklists', () => {
+    const parsed = realResumeParser.parseResume('Data Structures, Algorithms, System Design, Hibernate, Maven, JUnit, Pytest, Scikit-learn, Data Visualization, Monitoring, Networking, Test Planning, Manual Testing, Automation Testing, Selenium, API Testing, Bug Reporting, Wireframing');
+    expect(parsed.skills).toEqual(expect.arrayContaining([
+      'Data Structures', 'Algorithms', 'System Design', 'Hibernate', 'Maven', 'JUnit', 'Pytest', 'Scikit-learn',
+      'Data Visualization', 'Monitoring', 'Networking', 'Test Planning', 'Manual Testing',
+      'Automation Testing', 'Selenium', 'API Testing', 'Bug Reporting', 'Wireframing',
+    ]));
+  });
+
+  test('splits multiple experience, project, and education entries and recognizes combined headings', () => {
+    const text = `Taylor Example\nEmail: taylor@example.com\n\nCERTIFICATIONS AND ACHIEVEMENTS\nAWS Certified Cloud Practitioner\nHackathon finalist\n\nEXPERIENCE\nBackend Developer | Example Co | 2024-2025\nBuilt APIs.\nSoftware Engineer | Sample Labs | 2022-2024\nMaintained services.\n\nPROJECTS\nExpense Tracker\nGitHub: https://github.com/example/expense\nBuilt expense reports.\nStudy Planner\nLive Demo: https://example.com\nBuilt a study planner.\n\nEDUCATION\nBachelor of Technology | Example University | 2020-2024\nComputer Science\nMaster of Science | Sample University | 2024-2026\nSoftware Engineering`;
+    const parsed = realResumeParser.parseResume(text);
+    expect(parsed.experience).toHaveLength(2);
+    expect(parsed.projects).toHaveLength(2);
+    expect(parsed.education).toHaveLength(2);
+    expect(parsed.certifications.join(' ')).toContain('AWS Certified');
+    expect(parsed.sections.certifications).toBe(true);
+  });
+
   test('flags a small set of possible spelling and mechanics issues without claiming full proofreading', () => {
     const parsed = realResumeParser.parseResume(`${resumeText}\n\nI recieved teh offer. i worked on it .`);
     expect(parsed.possibleSpellingIssues).toEqual(expect.arrayContaining(['recieved', 'teh']));
@@ -73,6 +92,29 @@ describe('CareerLens resume analysis', () => {
     expect(result.matchedSkills).toContain('Node.js');
     expect(result.missingSkills).toContain('PostgreSQL');
     expect(result.disclosure).toContain('not a hiring recommendation');
+  });
+
+  test('job match does not count SQL inside PostgreSQL and respects preferred section boundaries', () => {
+    const result = analyzeJobMatch(
+      'Built a PostgreSQL database and used JavaScript for backend services.',
+      'Required skills: SQL. Preferred skills: JavaScript.',
+      'Backend Engineer'
+    );
+    expect(result.missingSkills).toContain('SQL');
+    expect(result.matchedSkills).not.toContain('SQL');
+    expect(result.requiredSkills).toContain('SQL');
+    expect(result.preferredSkills).toContain('JavaScript');
+    expect(result.matchedKeywords).not.toContain('SQL');
+    expect(result.matchedKeywords).toContain('JavaScript');
+  });
+
+  test('only lists projects containing the complete matched keyword', () => {
+    const result = analyzeJobMatch(
+      'SQL\n\nPROJECTS\nPostgreSQL Reporting Dashboard\nGitHub: https://github.com/example/reporting\nBuilt a reporting dashboard.',
+      'Required skills: SQL.'
+    );
+    expect(result.matchedSkills).toContain('SQL');
+    expect(result.relevantProjects).toHaveLength(0);
   });
 
   test('reports an alias as partial and separates required from preferred terms', () => {

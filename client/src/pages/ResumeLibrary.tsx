@@ -10,6 +10,7 @@ export function ResumeLibrary() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [resumes, setResumes] = useState<Resume[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [jobDescription, setJobDescription] = useState('');
@@ -17,8 +18,8 @@ export function ResumeLibrary() {
 
   const refresh = async () => {
     setLoading(true);
-    try { const result = await apiClient.getResumes(1, 50); setResumes(result.resumes || []); }
-    catch (reason: any) { setError(reason?.response?.data?.error || 'Could not load saved resumes.'); }
+    try { const result = await apiClient.getResumes(1, 50); setResumes(result.resumes || []); setLoadError(''); }
+    catch (reason: any) { setLoadError(reason?.response?.data?.error || 'Could not load saved resumes.'); }
     finally { setLoading(false); }
   };
   useEffect(() => { void refresh(); }, []);
@@ -60,7 +61,7 @@ export function ResumeLibrary() {
     </Panel>
 
     <Panel title="Saved resumes" caption={`${resumes.length} saved ${resumes.length === 1 ? 'resume' : 'resumes'}`}>
-      {loading ? <div className="loading-state"><span className="spinner" /> Loading resumes…</div> : resumes.length ? <div className="resume-list">{resumes.map((resume) => <div className="resume-row" key={resume.id}><span className="resume-row-icon"><FileText size={19} /></span><span className="resume-row-main"><strong>{resume.fileName}</strong><small>Uploaded {new Date(resume.uploadedAt).toLocaleString()} · {(resume.fileSize / 1024).toFixed(0)} KB</small></span><div className="resume-row-actions"><Link className="btn btn-primary btn-sm" to={`/analyze/${resume.id}`}>View analysis <ArrowRight size={13} /></Link><button className="icon-button danger-icon" title={`Delete ${resume.fileName}`} aria-label={`Delete ${resume.fileName}`} onClick={() => void remove(resume)}><Trash2 size={15} /></button></div></div>)}</div> : <EmptyState icon={FileText} title="No resumes uploaded" description="Start by choosing a PDF, DOCX, or TXT resume above." action={<Button onClick={() => inputRef.current?.click()}><Plus size={15} /> Choose resume</Button>} />}
+      {loading ? <div className="loading-state"><span className="spinner" /> Loading resumes…</div> : loadError ? <Notice tone="error">{loadError} <button className="text-link" onClick={() => void refresh()}>Try again</button></Notice> : resumes.length ? <div className="resume-list">{resumes.map((resume) => <div className="resume-row" key={resume.id}><span className="resume-row-icon"><FileText size={19} /></span><span className="resume-row-main"><strong>{resume.fileName}</strong><small>Uploaded {new Date(resume.uploadedAt).toLocaleString()} · {(resume.fileSize / 1024).toFixed(0)} KB</small></span><div className="resume-row-actions"><Link className="btn btn-primary btn-sm" to={`/analyze/${resume.id}`}>View analysis <ArrowRight size={13} /></Link><button className="icon-button danger-icon" title={`Delete ${resume.fileName}`} aria-label={`Delete ${resume.fileName}`} onClick={() => void remove(resume)}><Trash2 size={15} /></button></div></div>)}</div> : <EmptyState icon={FileText} title="No resumes uploaded" description="Start by choosing a PDF, DOCX, or TXT resume above." action={<Button onClick={() => inputRef.current?.click()}><Plus size={15} /> Choose resume</Button>} />}
     </Panel>
   </>;
 }

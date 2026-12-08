@@ -21,9 +21,18 @@ type VersionComparison = {
 function diffLines(before: string, after: string) {
   const oldLines = before.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const newLines = after.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const difference = (source: string[], other: string[]) => {
+    const remaining = other.reduce((result, line) => result.set(line, (result.get(line) || 0) + 1), new Map<string, number>());
+    return source.filter((line) => {
+      const count = remaining.get(line) || 0;
+      if (!count) return true;
+      remaining.set(line, count - 1);
+      return false;
+    });
+  };
   return {
-    added: newLines.filter((line) => !oldLines.includes(line)),
-    removed: oldLines.filter((line) => !newLines.includes(line)),
+    added: difference(newLines, oldLines),
+    removed: difference(oldLines, newLines),
   };
 }
 
@@ -72,8 +81,7 @@ export function ResumeBuilder() {
     apiClient.getResumes(1, 50).then((data) => {
       const list = data.resumes || [];
       setResumes(list);
-      const stored = localStorage.getItem(userStorageKey(user?.id, 'resume-builder'));
-      const savedDraft = stored ? JSON.parse(stored) : null;
+      const savedDraft = readUserStorage<{ text?: string; template?: string; onePage?: boolean; resumeId?: string } | null>(user?.id, 'resume-builder', null);
       if (savedDraft?.text) {
         setDraft(savedDraft.text);
         setTemplate(savedDraft.template || templates[0]);
@@ -86,19 +94,22 @@ export function ResumeBuilder() {
 
   useEffect(() => {
     if (!resumeId) { setAnalysis(null); return; }
+    let active = true;
     apiClient.getAnalysis(resumeId).then((result: Analysis) => {
+      if (!active) return;
       setAnalysis(result);
-      if (!localStorage.getItem(userStorageKey(user?.id, 'resume-builder'))) {
+      if (!readUserStorage<{ text?: string } | null>(user?.id, 'resume-builder', null)?.text) {
         const parsed = result.parsedResume;
         const sectionsText = parsed?.sectionText;
         if (sectionsText) {
           const name = parsed?.name && parsed.name !== 'Name not detected' ? parsed.name : 'YOUR NAME';
-          const contact = [parsed?.email, parsed?.phone, parsed?.linkedin, parsed?.portfolio].filter(Boolean).join(' | ');
-          const generated = [`${name}\n${contact}`, sectionsText.summary && `PROFESSIONAL SUMMARY\n${sectionsText.summary.trim()}`, sectionsText.skills && `SKILLS\n${sectionsText.skills.trim()}`, sectionsText.experience && `EXPERIENCE\n${sectionsText.experience.trim()}`, sectionsText.projects && `PROJECTS\n${sectionsText.projects.trim()}`, sectionsText.education && `EDUCATION\n${sectionsText.education.trim()}`, sectionsText.certifications && `CERTIFICATIONS\n${sectionsText.certifications.trim()}`].filter(Boolean).join('\n\n');
+          const contact = [parsed?.email, parsed?.phone, parsed?.location, parsed?.linkedin, parsed?.github, parsed?.portfolio].filter(Boolean).join(' | ');
+          const generated = [`${name}\n${contact}`, sectionsText.summary && `PROFESSIONAL SUMMARY\n${sectionsText.summary.trim()}`, sectionsText.skills && `SKILLS\n${sectionsText.skills.trim()}`, sectionsText.experience && `EXPERIENCE\n${sectionsText.experience.trim()}`, sectionsText.projects && `PROJECTS\n${sectionsText.projects.trim()}`, sectionsText.education && `EDUCATION\n${sectionsText.education.trim()}`, sectionsText.certifications && `CERTIFICATIONS\n${sectionsText.certifications.trim()}`, sectionsText.achievements && `ACHIEVEMENTS\n${sectionsText.achievements.trim()}`].filter(Boolean).join('\n\n');
           if (generated.trim()) setDraft(generated);
         }
       }
-    }).catch(() => setAnalysis(null));
+    }).catch(() => { if (active) { setAnalysis(null); setMessage('Could not load the selected resume analysis. You can still edit a draft manually.'); } });
+    return () => { active = false; };
   }, [resumeId, user?.id]);
 
   const wordCount = useMemo(() => draft.trim().split(/\s+/).filter(Boolean).length, [draft]);
@@ -143,11 +154,11 @@ export function ResumeBuilder() {
     <PageHeader eyebrow="Build and format" title="Resume Builder" subtitle="Create a draft from scratch or edit extracted details. Save named versions, compare changes, then print a selectable-text PDF." actions={<><Button variant="secondary" onClick={saveDraft}><Save size={15} />{saved ? 'Saved' : 'Save draft'}</Button><Button onClick={() => window.print()}><ArrowDownToLine size={15} /> Print / PDF</Button></>} />
     <Notice tone="warning">A clean template does not guarantee ATS acceptance. Verify every section and claim; the builder does not add unverified facts.</Notice>
     <div className="builder-layout"><Panel title="Customize your draft" caption="Drafts and versions stay in this browser for this signed-in profile.">
-      <div className="form-grid"><Field label="Start from a saved resume"><select className="select" value={resumeId} onChange={(event) => setResumeId(event.target.value)}><option value="">Blank template</option>{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.fileName}</option>)}</select></Field><Field label="ATS-friendly template"><select className="select" value={template} onChange={(event) => setTemplate(event.target.value)}>{templates.map((item) => <option key={item}>{item}</option>)}</select></Field>
+      <div className="form-grid"><Field label="Start from a saved resume"><select className="select" value={resumeId} onChange={(event) => setResumeId(event.target.value)}><option value="">Blank template</option>{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.fileName}</option>)}</select></Field><Field label="Visual template"><select className="select" value={template} onChange={(event) => setTemplate(event.target.value)}>{templates.map((item) => <option key={item}>{item}</option>)}</select></Field>
         <Field className="full" label="Add a section"><div className="section-add-row"><select id="add-resume-section" className="select" defaultValue={sections[0]}>{sections.map((item) => <option key={item}>{item}</option>)}</select><Button variant="secondary" onClick={() => { const select = document.getElementById('add-resume-section') as HTMLSelectElement | null; if (select) addSection(select.value); }}><Plus size={14} /> Add section</Button></div></Field>
         <Field className="full" label="Resume text" hint={`${wordCount} words · edit headings and order directly; use simple text and bullets`}><textarea className="textarea builder-editor" maxLength={100000} value={draft} spellCheck onChange={(event) => { setDraft(event.target.value); setComparison(null); }} /></Field>
       </div>
-      <label className="toggle-row"><input type="checkbox" checked={onePage} onChange={(event) => setOnePage(event.target.checked)} /> One-page print spacing</label>
+      <label className="toggle-row"><input type="checkbox" checked={onePage} onChange={(event) => setOnePage(event.target.checked)} /> Compact spacing (may still span multiple pages)</label>
       <div className="page-actions form-actions"><Button variant="secondary" onClick={downloadTxt}><FileText size={15} /> Download TXT</Button><Button onClick={saveDraft}><Save size={15} /> Save draft</Button></div>
       <div className="form-grid version-save-grid"><Field label="Version name"><input className="input" value={versionName} onChange={(event) => setVersionName(event.target.value)} maxLength={80} placeholder="e.g. Backend Developer" /></Field><div className="field"><label>&nbsp;</label><Button variant="secondary" onClick={saveVersion}><History size={15} /> Save as new version</Button></div></div>
       {message && <p className="panel-caption">{message}</p>}{analysis && <p className="panel-caption"><Sparkles size={13} /> Loaded detected contact and sections from {resumes.find((resume) => resume.id === resumeId)?.fileName}.</p>}

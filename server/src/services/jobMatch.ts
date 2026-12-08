@@ -20,6 +20,13 @@ function findTerms(text: string) {
   return [...new Set([...parsedSkills, ...frequentTerms])].slice(0, 60);
 }
 
+function containsTerm(text: string, term: string) {
+  const escaped = term.trim().toLowerCase()
+    .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    .replace(/\s+/g, '\\s+');
+  return new RegExp(`(^|[^a-z0-9+#])${escaped}(?=$|[^a-z0-9+#])`, 'i').test(text);
+}
+
 function preferredBlock(text: string) {
   const heading = /(?:preferred(?:\s+(?:skills|qualifications))?|nice to have|bonus|desired)\s*:?/i.exec(text);
   if (!heading) return '';
@@ -55,9 +62,9 @@ export function analyzeJobMatch(resumeContent: string, jobDescription: string, t
   const jobLower = jobDescription.toLowerCase();
   const requiredText = requiredBlock(jobDescription).toLowerCase();
   const preferredText = preferredBlock(jobDescription).toLowerCase();
-  const preferredSkills = jobSkills.filter((skill) => preferredText.includes(skill.toLowerCase()));
+  const preferredSkills = jobSkills.filter((skill) => containsTerm(preferredText, skill));
   const requiredSkills = jobSkills.filter((skill) =>
-    !preferredSkills.includes(skill) && requiredText.includes(skill.toLowerCase())
+    !preferredSkills.includes(skill) && containsTerm(requiredText, skill)
   );
   const unclassifiedSkills = jobSkills.filter((skill) =>
     !requiredSkills.includes(skill) && !preferredSkills.includes(skill)
@@ -68,11 +75,12 @@ export function analyzeJobMatch(resumeContent: string, jobDescription: string, t
   const partiallyMatchedSkills = jobSkills.filter((skill) => {
     if (resumeSkillSet.has(skill.toLowerCase())) return false;
     const aliases = partialAliases[skill] || [];
-    return aliases.some((alias) => resumeLower.includes(alias));
+    return aliases.some((alias) => containsTerm(resumeLower, alias));
   });
   const missingSkills = jobSkills.filter((skill) => !resumeSkillSet.has(skill.toLowerCase()) && !partiallyMatchedSkills.includes(skill));
-  const matchedTerms = findTerms(jobDescription).filter((term) => resumeLower.includes(term.toLowerCase()));
-  const missingTerms = findTerms(jobDescription).filter((term) => !resumeLower.includes(term.toLowerCase()));
+  const jobTerms = findTerms(jobDescription);
+  const matchedTerms = jobTerms.filter((term) => containsTerm(resumeLower, term));
+  const missingTerms = jobTerms.filter((term) => !containsTerm(resumeLower, term));
 
   const hasSkillEvidence = (skill: string) => resumeSkillSet.has(skill.toLowerCase()) ? 1 : partiallyMatchedSkills.includes(skill) ? 0.5 : 0;
   const requiredCoverage = effectiveRequired.length
@@ -92,7 +100,7 @@ export function analyzeJobMatch(resumeContent: string, jobDescription: string, t
   const degreeTerms = ['bachelor', 'master', 'phd', 'degree', 'diploma'];
   const educationRequirements = degreeTerms.filter((term) => jobLower.includes(term));
   const projectEntries = resume.projects.filter((project) =>
-    matchedSkills.some((skill) => project.toLowerCase().includes(skill.toLowerCase()))
+    matchedSkills.some((skill) => containsTerm(project.toLowerCase(), skill))
   );
   const recommendations = [
     ...missingSkills.slice(0, 4).map((skill) => `If you have used ${skill}, add the real example to the most relevant section. Otherwise, treat it as a learning gap.`),

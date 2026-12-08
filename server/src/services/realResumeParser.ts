@@ -50,6 +50,10 @@ const skillNames = [
   'Jest', 'Playwright', 'Cypress', 'Firebase', 'Supabase', 'Prisma', 'MongoDB',
   'Accessibility', 'Design Systems', 'User Research', 'Usability Testing',
   'Prototyping', 'Excel', 'Microsoft Excel', 'Statistics',
+  'Data Structures', 'Algorithms', 'System Design', 'Hibernate', 'Maven', 'JUnit', 'Pytest', 'Scikit-learn',
+  'Data Visualization', 'Monitoring', 'Networking', 'Test Planning',
+  'Manual Testing', 'Automation Testing', 'Selenium', 'API Testing',
+  'Bug Reporting', 'Wireframing',
 ];
 
 const sectionAliases: Array<[ResumeSectionName, RegExp]> = [

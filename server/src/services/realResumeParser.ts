@@ -58,6 +58,7 @@ const sectionAliases: Array<[ResumeSectionName, RegExp]> = [
   ['projects', /^(academic\s+|personal\s+|selected\s+)?projects?$/i],
   ['skills', /^(technical\s+)?(skills?|technologies|tech\s+stack|tools|proficiencies)$/i],
   ['education', /^(education|academic\s+background|qualifications?)$/i],
+  ['certifications', /^(certifications?\s*(and|&)\s*achievements?|achievements?\s*(and|&)\s*certifications?)$/i],
   ['certifications', /^(certifications?|licenses?|courses|training)$/i],
   ['achievements', /^(achievements?|awards|honors|leadership|extracurriculars?)$/i],
 ];
@@ -68,11 +69,47 @@ function sectionForHeading(line: string): ResumeSectionName | null {
   return sectionAliases.find(([, pattern]) => pattern.test(normalized))?.[0] || null;
 }
 
-function splitEntries(sectionText: string) {
-  return sectionText
+function splitEntries(sectionText: string, section: 'experience' | 'projects' | 'education') {
+  const lines = sectionText.split('\n').map((line) => line.trim()).filter(Boolean);
+  const chunks = sectionText
     .split(/\n\s*\n/)
     .map((entry) => entry.split('\n').map((line) => line.trim()).filter(Boolean).join('\n'))
     .filter((entry) => entry.length > 8);
+
+  // PDF extraction often preserves physical line breaks but not blank lines
+  // between entries. Split common resume entry headings without breaking the
+  // supporting bullets into separate records.
+  let starts: number[] = [];
+  if (section === 'experience') {
+    const rolePattern = /\b(intern(?:ship)?|developer|engineer|analyst|designer|manager|consultant|specialist|associate|architect|scientist|researcher|assistant|officer|executive|volunteer)\b/i;
+    starts = lines.flatMap((line, index) =>
+      !/^[•▪●*-]/.test(line) && rolePattern.test(line) ? [index] : []
+    );
+  } else if (section === 'projects') {
+    const projectLinkPattern = /\b(live\s*demo|demo|github|repository)\b/i;
+    starts = lines.flatMap((line, index) =>
+      index < lines.length - 1 && !/^[•▪●*-]/.test(line) && projectLinkPattern.test(lines[index + 1])
+        ? [index]
+        : []
+    );
+  } else {
+    const educationPattern = /\b(bachelor|master|doctorate|ph\.?d|b\.?\s?tech|m\.?\s?tech|b\.?sc|m\.?sc|bca|mca|diploma|senior\s+secondary|high\s+school|class\s+(?:x|xi|xii|10|12))\b/i;
+    starts = lines.flatMap((line, index) =>
+      !/^[•▪●*-]/.test(line) && educationPattern.test(line) ? [index] : []
+    );
+  }
+
+  if (starts.length > 1) {
+    const entries: string[] = [];
+    starts.forEach((start, index) => {
+      const end = starts[index + 1] ?? lines.length;
+      const entry = lines.slice(start, end).join('\n');
+      if (entry.length > 8) entries.push(entry);
+    });
+    return entries;
+  }
+
+  return chunks;
 }
 
 function findSkills(content: string) {
@@ -150,14 +187,14 @@ export const realResumeParser = {
     const sections = Object.fromEntries(
       Object.entries(sectionText).map(([key, value]) => [key, Boolean(value.trim())])
     ) as ParsedResume['sections'];
-    const experience = splitEntries(sectionText.experience).map((entry) => {
+    const experience = splitEntries(sectionText.experience, 'experience').map((entry) => {
       const [title, ...rest] = entry.split('\n');
       return { title, description: rest.join(' ') || title };
     });
-    const projects = splitEntries(sectionText.projects);
-    const education = splitEntries(sectionText.education);
-    const certifications = splitEntries(sectionText.certifications);
-    const achievements = splitEntries(sectionText.achievements);
+    const projects = splitEntries(sectionText.projects, 'projects');
+    const education = splitEntries(sectionText.education, 'education');
+    const certifications = sectionText.certifications.split(/\n\s*\n/).map((entry) => entry.trim()).filter((entry) => entry.length > 8);
+    const achievements = sectionText.achievements.split(/\n\s*\n/).map((entry) => entry.trim()).filter((entry) => entry.length > 8);
     const longParagraphs = normalized.split(/\n\s*\n/)
       .map((paragraph) => paragraph.trim())
       .filter((paragraph) => (paragraph.match(/[A-Za-z0-9+#.-]+/g) || []).length > 80);

@@ -59,7 +59,7 @@ function buildCategories(parsed: ParsedResume, content: string): ScoreCategory[]
       + (parsed.projects.some((project) => /\b\d+%|\b\d+\+?\s*(users|records|requests)\b/i.test(project)) ? 3 : 0)
   );
 
-  const experienceBullets = parsed.experience.join('\n');
+  const experienceBullets = parsed.experience.map((item) => item.description).join('\n');
   const experience = Math.min(15,
     (parsed.sections.experience ? 5 : 0) + Math.min(6, parsed.experience.length * 2)
       + (actionVerbPattern.test(experienceBullets) ? 2 : 0)

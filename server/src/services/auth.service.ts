@@ -7,8 +7,11 @@ import { errors } from '../utils/errors';
 export const authService = {
   // Register new user
   async register(email: string, name: string, password: string) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedName = name.trim();
+
     // Validate inputs
-    if (!isValidEmail(email)) {
+    if (!isValidEmail(normalizedEmail)) {
       throw errors.badRequest('Invalid email format', 'INVALID_EMAIL');
     }
 
@@ -19,12 +22,15 @@ export const authService = {
       );
     }
 
-    if (!name || name.trim().length < 2) {
+    if (normalizedName.length < 2) {
       throw errors.badRequest('Name must be at least 2 characters', 'SHORT_NAME');
     }
 
     // Check if user already exists
-    const { data: existingUser } = await db.getUserByEmail(email);
+    const { data: existingUser, error: lookupError } = await db.getUserByEmail(normalizedEmail);
+    if (lookupError) {
+      throw errors.internalError('Could not verify account availability. Try again later.', 'AUTH_LOOKUP_FAILED');
+    }
     if (existingUser) {
       throw errors.conflict('Email already registered', 'EMAIL_EXISTS');
     }
@@ -35,8 +41,8 @@ export const authService = {
 
     // Create user
     const { data: newUser, error } = await db.createUser(
-      email,
-      name,
+      normalizedEmail,
+      normalizedName,
       passwordHash
     );
 
@@ -60,15 +66,21 @@ export const authService = {
 
   // Login user
   async login(email: string, password: string) {
+    const normalizedEmail = email.trim().toLowerCase();
+
     // Validate inputs
-    if (!isValidEmail(email)) {
+    if (!isValidEmail(normalizedEmail)) {
       throw errors.badRequest('Invalid email format', 'INVALID_EMAIL');
     }
 
     // Get user by email
-    const { data: user, error } = await db.getUserByEmail(email);
+    const { data: user, error } = await db.getUserByEmail(normalizedEmail);
 
-    if (error || !user) {
+    if (error) {
+      throw errors.internalError('Could not verify your account. Try again later.', 'AUTH_LOOKUP_FAILED');
+    }
+
+    if (!user) {
       throw errors.unauthorized(
         'Invalid email or password',
         'INVALID_CREDENTIALS'

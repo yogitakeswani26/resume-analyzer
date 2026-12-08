@@ -2,6 +2,8 @@ import axios, { AxiosInstance, AxiosError } from 'axios';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const API_PREFIX = '/api/v1';
+const isSessionAuthRequest = (url: unknown) =>
+  /\/auth\/(?:login|register|refresh)(?:[?#]|$)/i.test(String(url || ''));
 
 class ApiClient {
   private client: AxiosInstance;
@@ -17,7 +19,7 @@ class ApiClient {
     // Add token to requests
     this.client.interceptors.request.use((config) => {
       const token = localStorage.getItem('accessToken');
-      if (token) {
+      if (token && !isSessionAuthRequest(config.url)) {
         config.headers.Authorization = `Bearer ${token}`;
       }
       return config;
@@ -33,7 +35,7 @@ class ApiClient {
           error.response?.status === 401 &&
           originalRequest &&
           !originalRequest._retry &&
-          !String(originalRequest.url || '').includes('/auth/refresh')
+          !isSessionAuthRequest(originalRequest.url)
         ) {
           originalRequest._retry = true;
 
@@ -69,8 +71,8 @@ class ApiClient {
   // Auth endpoints
   async register(email: string, name: string, password: string) {
     const response = await this.client.post('/auth/register', {
-      email,
-      name,
+      email: email.trim().toLowerCase(),
+      name: name.trim(),
       password,
     });
     return response.data.data;
@@ -78,7 +80,7 @@ class ApiClient {
 
   async login(email: string, password: string) {
     const response = await this.client.post('/auth/login', {
-      email,
+      email: email.trim().toLowerCase(),
       password,
     });
     return response.data.data;

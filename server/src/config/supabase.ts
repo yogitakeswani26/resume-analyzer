@@ -61,7 +61,7 @@ export const db = USE_MOCK_DB
       },
 
       async getUserByEmail(email: string) {
-        return supabase.from('users').select('*').eq('email', email).single();
+        return supabase.from('users').select('*').eq('email', email).maybeSingle();
       },
 
       async getUserById(id: string) {

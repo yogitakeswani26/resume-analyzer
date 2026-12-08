@@ -132,6 +132,36 @@ describe('CareerLens resume analysis', () => {
     expect(result.experienceRequirementNote).toContain('does not calculate candidate experience years');
   });
 
+  test('recognizes markdown technical skill headings and preferred phrases in job descriptions', () => {
+    const result = analyzeJobMatch(
+      'Python and Machine Learning experience.',
+      '**Required Technical Skills**\n• Good knowledge of Python and Machine Learning.\n• Experience with TensorFlow, PyTorch, and Scikit-learn is preferred.\n• Basic React Native knowledge is a plus.'
+    );
+    expect(result.requiredSkills).toEqual(expect.arrayContaining(['Python', 'Machine Learning']));
+    expect(result.requiredSkills).not.toEqual(expect.arrayContaining(['TensorFlow', 'PyTorch', 'Scikit-learn', 'React Native']));
+    expect(result.preferredSkills).toEqual(expect.arrayContaining(['TensorFlow', 'PyTorch', 'Scikit-learn', 'React Native']));
+    expect(result.missingSkills).toEqual(expect.arrayContaining(['TensorFlow', 'PyTorch', 'Scikit-learn', 'React Native']));
+  });
+
+  test('keeps compound skills distinct and recognizes AI/ML terms and B.Tech eligibility wording', () => {
+    const skills = realResumeParser.extractSkills('React Native, LLMs, OpenAI APIs, Deep Learning, Neural Networks, NLP, and LangChain.');
+    expect(skills).toEqual(expect.arrayContaining(['React Native', 'LLMs', 'OpenAI APIs', 'Deep Learning', 'Neural Networks', 'NLP', 'LangChain']));
+    expect(skills).not.toEqual(expect.arrayContaining(['React', 'LLM', 'OpenAI']));
+
+    const result = analyzeJobMatch(
+      'React, Python, and C++ experience.',
+      '**Required Technical Skills**\nPython, Machine Learning, Deep Learning, NLP, Neural Networks, OpenAI APIs, LLMs, and LangChain.\nC, C++, Java, OOPS, or .NET is an added advantage.\nReact Native is a plus.\nTensorFlow and PyTorch experience is preferred.\n**Eligibility**\nB.Tech in Computer Science (CS) or Information Technology (IT) only. Final-year students.'
+    );
+    expect(result.requiredSkills).toEqual(expect.arrayContaining(['Python', 'Machine Learning', 'Deep Learning', 'NLP', 'Neural Networks', 'OpenAI APIs', 'LLMs', 'LangChain']));
+    expect(result.preferredSkills).toEqual(expect.arrayContaining(['C++', 'Java', 'OOPS', '.NET', 'React Native', 'TensorFlow', 'PyTorch']));
+    expect(result.preferredSkills).not.toContain('React');
+    expect(result.educationRequirements).toEqual(expect.arrayContaining(['B.Tech', 'Computer Science', 'Information Technology', 'Final-year student']));
+
+    const singularLlm = analyzeJobMatch('Built an application using LLM services.', '**Required Technical Skills**\nLLMs.');
+    expect(singularLlm.partiallyMatchedSkills).toContain('LLMs');
+    expect(singularLlm.missingSkills).not.toContain('LLMs');
+  });
+
   test('keeps a generic description usable when no catalog skill is recognized', () => {
     const result = analyzeJobMatch(resumeText, 'We value curiosity, clear communication, ownership, and thoughtful collaboration across teams.');
     expect(result.keywordCoverage).toBeGreaterThanOrEqual(0);

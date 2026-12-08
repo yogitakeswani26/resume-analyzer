@@ -6,6 +6,7 @@ import {
   Search, Settings, Sparkles, Sun, Target, UserRound, X, GraduationCap, ShieldCheck, PenLine,
 } from 'lucide-react';
 import { useAuthStore } from '../store/auth';
+import { getThemePreference, setThemePreference, subscribeToThemePreference } from '../lib/theme';
 
 const navigation = [
   { label: 'Overview', to: '/dashboard', icon: Home },
@@ -35,9 +36,10 @@ export function CareerLayout() {
   const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('careerlens-theme') === 'dark';
-    setDark(saved);
-    document.documentElement.classList.toggle('dark', saved);
+    const saved = getThemePreference();
+    setDark(saved === 'dark');
+    document.documentElement.classList.toggle('dark', saved === 'dark');
+    return subscribeToThemePreference((theme) => setDark(theme === 'dark'));
   }, []);
 
   useEffect(() => {
@@ -58,9 +60,7 @@ export function CareerLayout() {
 
   const toggleTheme = () => {
     const next = !dark;
-    setDark(next);
-    localStorage.setItem('careerlens-theme', next ? 'dark' : 'light');
-    document.documentElement.classList.toggle('dark', next);
+    setThemePreference(next ? 'dark' : 'light');
   };
 
   const signOut = () => {

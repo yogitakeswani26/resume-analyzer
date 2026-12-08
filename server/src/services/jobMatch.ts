@@ -28,18 +28,18 @@ function containsTerm(text: string, term: string) {
 }
 
 function preferredBlock(text: string) {
-  const heading = /(?:preferred(?:\s+(?:skills|qualifications))?|nice to have|bonus|desired)\s*:?/i.exec(text);
+  const heading = /^[ \t]*(?:[-*•]\s*)?(?:\*{1,2}|_{1,2})?(?:preferred(?:\s+(?:(?:technical|core|job-related)\s+)?(?:skills|qualifications))?|nice to have|bonus|desired)(?:\*{1,2}|_{1,2})?[ \t]*:?/im.exec(text);
   if (!heading) return '';
   const remainder = text.slice(heading.index + heading[0].length);
-  const nextSection = /\n\s*(?:requirements?|required(?:\s+(?:skills|qualifications))?|must have|responsibilities|what you(?:'|’)ll do|experience|education|benefits|about us)\s*:?/i.exec(remainder);
+  const nextSection = /^[ \t]*(?:[-*•]\s*)?(?:\*{1,2}|_{1,2})?(?:requirements?|required(?:\s+(?:(?:technical|core|job-related)\s+)?(?:skills|qualifications))?|must have|key\s+responsibilities|responsibilities|eligibility|what you(?:'|’)ll do|what you will learn|ideal candidate|job overview|experience|education|benefits|about us)(?:\*{1,2}|_{1,2})?[ \t]*:?/im.exec(remainder);
   return remainder.slice(0, Math.min(nextSection?.index ?? 1200, 1200));
 }
 
 function requiredBlock(text: string) {
-  const heading = /(?:requirements?|required(?:\s+(?:skills|qualifications))?|must have|minimum qualifications?)\s*:?/i.exec(text);
+  const heading = /^[ \t]*(?:[-*•]\s*)?(?:\*{1,2}|_{1,2})?(?:requirements?|required(?:\s+(?:(?:technical|core|job-related)\s+)?(?:skills|qualifications))?|must have|minimum qualifications?|technical\s+skills\s+required)(?:\*{1,2}|_{1,2})?[ \t]*:?/im.exec(text);
   if (!heading) return text;
   const remainder = text.slice(heading.index + heading[0].length);
-  const nextSection = /\n\s*(?:preferred(?:\s+(?:skills|qualifications))?|nice to have|bonus|desired|responsibilities|what you(?:'|’)ll do|experience|education|benefits|about us)\s*:?/i.exec(remainder);
+  const nextSection = /^[ \t]*(?:[-*•]\s*)?(?:\*{1,2}|_{1,2})?(?:preferred(?:\s+(?:(?:technical|core|job-related)\s+)?(?:skills|qualifications))?|nice to have|bonus|desired|key\s+responsibilities|responsibilities|eligibility|what you(?:'|’)ll do|what you will learn|ideal candidate|job overview|experience|education|benefits|about us)(?:\*{1,2}|_{1,2})?[ \t]*:?/im.exec(remainder);
   return remainder.slice(0, Math.min(nextSection?.index ?? 1800, 1800));
 }
 
@@ -52,6 +52,7 @@ const partialAliases: Record<string, string[]> = {
   MongoDB: ['mongo db'],
   'CI/CD': ['continuous integration', 'continuous delivery'],
   'Unit Testing': ['unit tests', 'test driven'],
+  LLMs: ['llm'],
   'Machine Learning': ['machine-learning', 'ml models'],
 };
 
@@ -62,7 +63,12 @@ export function analyzeJobMatch(resumeContent: string, jobDescription: string, t
   const jobLower = jobDescription.toLowerCase();
   const requiredText = requiredBlock(jobDescription).toLowerCase();
   const preferredText = preferredBlock(jobDescription).toLowerCase();
-  const preferredSkills = jobSkills.filter((skill) => containsTerm(preferredText, skill));
+  const optionalStatements = jobDescription
+    .split(/\n|(?<=[.!?])\s+/)
+    .filter((statement) => /\b(?:preferred|preferably|nice to have|added advantage|an? advantage|a plus|bonus|desirable|optional)\b/i.test(statement));
+  const preferredSkills = jobSkills.filter((skill) =>
+    containsTerm(preferredText, skill) || optionalStatements.some((statement) => containsTerm(statement, skill))
+  );
   const requiredSkills = jobSkills.filter((skill) =>
     !preferredSkills.includes(skill) && containsTerm(requiredText, skill)
   );
@@ -98,7 +104,15 @@ export function analyzeJobMatch(resumeContent: string, jobDescription: string, t
 
   const yearsRequired = jobDescription.match(/(\d+)\s*\+?\s*(?:years?|yrs?)\s+(?:of\s+)?experience/i)?.[1];
   const degreeTerms = ['bachelor', 'master', 'phd', 'degree', 'diploma'];
-  const educationRequirements = degreeTerms.filter((term) => jobLower.includes(term));
+  const educationRequirements = [
+    ...degreeTerms.filter((term) => jobLower.includes(term)),
+    ...([
+      ['B.Tech', /\b(?:b\.?\s?tech|bachelor of technology)\b/i],
+      ['Computer Science', /\bcomputer science\b/i],
+      ['Information Technology', /\binformation technology\b/i],
+      ['Final-year student', /\bfinal[- ]year\b/i],
+    ] as const).filter(([, pattern]) => pattern.test(jobDescription)).map(([label]) => label),
+  ];
   const projectEntries = resume.projects.filter((project) =>
     matchedSkills.some((skill) => containsTerm(project.toLowerCase(), skill))
   );

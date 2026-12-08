@@ -46,7 +46,10 @@ const skillNames = [
   'CSS', 'Sass', 'Tailwind CSS', 'Webpack', 'Vite', 'Django', 'Flask', 'FastAPI',
   'Spring Boot', 'ASP.NET', 'Linux', 'Terraform', 'CI/CD', 'Microservices',
   'Agile', 'Scrum', 'Jira', 'Figma', 'Tableau', 'Power BI', 'Pandas', 'NumPy',
-  'TensorFlow', 'PyTorch', 'Machine Learning', 'Data Analysis', 'Unit Testing',
+  'TensorFlow', 'PyTorch', 'Machine Learning', 'Deep Learning', 'Generative AI',
+  'Natural Language Processing', 'Neural Networks', 'OpenAI APIs', 'OpenAI API',
+  'OpenAI', 'LLMs', 'LLM', 'LangChain', 'NLP', 'OOPS', 'OOP', '.NET',
+  'Data Analysis', 'Unit Testing',
   'Jest', 'Playwright', 'Cypress', 'Firebase', 'Supabase', 'Prisma', 'MongoDB',
   'Accessibility', 'Design Systems', 'User Research', 'Usability Testing',
   'Prototyping', 'Excel', 'Microsoft Excel', 'Statistics',
@@ -117,11 +120,22 @@ function splitEntries(sectionText: string, section: 'experience' | 'projects' | 
 }
 
 function findSkills(content: string) {
-  const normalized = content.toLowerCase();
-  return [...new Set(skillNames.filter((skill) => {
+  let remaining = content.toLowerCase();
+  const found = new Set<string>();
+  const longestFirst = [...new Set(skillNames)].sort((left, right) => right.length - left.length);
+  for (const skill of longestFirst) {
     const escaped = skill.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
-    return new RegExp(`(^|[^a-z0-9+#])${escaped}(?=$|[^a-z0-9+#])`, 'i').test(normalized);
-  }))];
+    const pattern = new RegExp(`(^|[^a-z0-9+#])(${escaped})(?=$|[^a-z0-9+#])`, 'gi');
+    const hits = [...remaining.matchAll(pattern)];
+    if (!hits.length) continue;
+    found.add(skill);
+    for (const hit of hits.reverse()) {
+      const start = (hit.index || 0) + hit[1].length;
+      const end = start + hit[2].length;
+      remaining = `${remaining.slice(0, start)}${' '.repeat(hit[2].length)}${remaining.slice(end)}`;
+    }
+  }
+  return skillNames.filter((skill) => found.has(skill));
 }
 
 function findRepeatedWords(content: string) {

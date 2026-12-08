@@ -8,6 +8,7 @@ const Home = lazy(() => import('./pages/Home').then((module) => ({ default: modu
 const Login = lazy(() => import('./pages/Login').then((module) => ({ default: module.Login })));
 const Register = lazy(() => import('./pages/Register').then((module) => ({ default: module.Register })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
+const AnalyzerCenter = lazy(() => import('./pages/AnalyzerCenter').then((module) => ({ default: module.AnalyzerCenter })));
 const Analyze = lazy(() => import('./pages/Analyze').then((module) => ({ default: module.Analyze })));
 const ResumeLibrary = lazy(() => import('./pages/ResumeLibrary').then((module) => ({ default: module.ResumeLibrary })));
 const JobMatcher = lazy(() => import('./pages/JobMatcher').then((module) => ({ default: module.JobMatcher })));
@@ -42,7 +43,7 @@ function AppRoutes() {
       <Route element={<CareerLayout />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/resumes" element={<ResumeLibrary />} />
-        <Route path="/analyze" element={<Navigate to="/resumes" replace />} />
+        <Route path="/analyze" element={<AnalyzerCenter />} />
         <Route path="/analyze/:resumeId" element={<Analyze />} />
         <Route path="/results/:resumeId" element={<Analyze />} />
         <Route path="/jobs" element={<JobMatcher />} />

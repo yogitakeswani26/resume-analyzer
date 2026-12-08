@@ -8,7 +8,7 @@ export const isValidEmail = (email: string): boolean => {
 export const isValidPassword = (password: string): boolean => {
   if (typeof password !== 'string') return false;
   if (password.length < 8) return false;
-  return /[A-Z]/.test(password) && /[0-9]/.test(password) && /[!@#$%^&*]/.test(password);
+  return /[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9\s]/.test(password);
 };
 
 export const validateFile = (file: Express.Multer.File): void => {

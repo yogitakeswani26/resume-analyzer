@@ -192,6 +192,9 @@ a { color: inherit; text-decoration: none; }
 .resume-row-main strong { display: block; overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 .resume-row-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 14px; }
 .resume-row-actions { display: flex; gap: 7px; }
+.analyzer-resume-scores { display: grid; min-width: 150px; gap: 3px; text-align: right; }
+.analyzer-resume-scores strong { font-size: 14px; }
+.analyzer-resume-scores small { color: var(--muted); font-size: 12px; }
 .notice { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid #e6e0ff; border-radius: 10px; color: #50488b; background: #f7f5ff; font-size: 14px; line-height: 1.5; }
 .notice.success { border-color: #c8ecdf; color: #1e7e64; background: #effaf5; }
 .notice.warning { border-color: #f0dfbe; color: #916323; background: #fff9ef; }
@@ -573,8 +576,11 @@ tr:last-child td { border-bottom: 0; }
 .privacy-info { display: flex; gap: 9px; margin: 3px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .privacy-info svg { flex: 0 0 auto; color: #318c74; }
 .privacy-info p { margin: 0; }
-.theme-options { display: flex; flex-wrap: wrap; gap: 7px; }
-.theme-options span { padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; color: var(--muted); font-size: 14px; }
+.theme-options { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0 4px; }
+.theme-options button { padding: 7px 11px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--surface); font: inherit; cursor: pointer; }
+.theme-options button:hover, .theme-options button:focus-visible { border-color: #9b8be5; outline: none; }
+.theme-options button.selected { border-color: #755bd6; color: #503bb5; background: #f2efff; box-shadow: 0 0 0 2px #ebe7ff; }
+.dark .theme-options button.selected { border-color: #8875d8; color: #e0d9ff; background: #302b4c; box-shadow: 0 0 0 2px #393254; }
 .auth-page { min-height: 100vh; }
 .auth-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 21px; color: var(--ink); }
 .auth-brand .brand-mark { width: 33px; height: 33px; }

@@ -57,7 +57,7 @@ export const projectAnalysisService = {
       score,
       mentionedSkills,
       inconsistencies: inconsistentTechnologies.map((skill) => `${skill} is listed in the stack but was not found in the project description; verify where it is used.`),
-      missingDocumentation: ['README overview', 'Setup instructions', 'Environment variable example without secrets', 'Feature list', 'Screenshots or demo', 'Known limitations'],
+      documentationSuggestions: ['README overview', 'Setup instructions', 'Environment variable example without secrets', 'Feature list', 'Screenshots or demo', 'Known limitations'],
       improvements: missing,
       explanation30Seconds,
       explanation2Minutes: `${explanation30Seconds}\n\nBe ready to explain the architecture, one decision, one challenge, and what you would change next. Add those details only when they reflect your real work.`,

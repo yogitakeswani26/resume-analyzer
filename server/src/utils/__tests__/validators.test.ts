@@ -35,6 +35,8 @@ describe('Validators', () => {
       expect(isValidPassword('nouppercase123!')).toBe(false); // no uppercase
       expect(isValidPassword('NoNumber!')).toBe(false); // no number
       expect(isValidPassword('NoSpecial123')).toBe(false); // no special char
+      expect(isValidPassword('ValidPass1 ')).toBe(false); // whitespace is not a symbol
+      expect(isValidPassword('ValidPass1_')).toBe(true); // common punctuation symbols are accepted
     });
   });
 

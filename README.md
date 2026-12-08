@@ -14,7 +14,7 @@ CareerLens is a resume and career workspace built around explainable text analys
 
 The core scoring, matching, and writing suggestions are rule-based. Scores are estimates from extracted text, not scores from a company's ATS, hiring predictions, or proof of skill proficiency. LinkedIn/GitHub URLs are not fetched. Interview answer feedback checks simple structure signals, not technical accuracy.
 
-Job matching checks recognized whole terms in extracted resume text (so `SQL` does not count merely because `PostgreSQL` appears). Recognized wording aliases are shown as partial matches. Required/preferred classification depends on recognizable headings in the supplied job description; review the original text and treat all results as estimates.
+Job matching checks recognized whole terms in extracted resume text (so `SQL` does not count merely because `PostgreSQL` appears). Recognized wording aliases are shown as partial matches. Required/preferred classification recognizes headings such as `Required Technical Skills` (including Markdown headings) and cues such as “is preferred” or “a plus”; review the original job description and treat all results as estimates.
 
 ## Stack and folders
 
@@ -66,6 +66,6 @@ The unit suite covers the core resume parser, score engine, matcher/tailoring, a
 
 Public: `/`, `/login`, `/register`.
 
-Signed-in workspace: `/dashboard`, `/resumes`, `/analyze/:resumeId`, `/jobs`, `/builder`, `/improver`, `/truth-check`, `/skills`, `/interviews`, `/projects`, `/roadmap`, `/applications`, `/profile`, `/settings`.
+Signed-in workspace: `/dashboard`, `/resumes`, `/analyze` (recent analysis center), `/analyze/:resumeId`, `/jobs`, `/builder`, `/improver`, `/truth-check`, `/skills`, `/interviews`, `/projects`, `/roadmap`, `/applications`, `/profile`, `/settings`.
 
 Saved job comparisons, resume versions, the application tracker, builder draft, truth-check notes, roadmap checklist, and interview session count are saved in this browser. Settings identifies browser-only data and includes account export and account deletion controls.
